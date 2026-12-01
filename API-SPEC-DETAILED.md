@@ -853,17 +853,13 @@ Swift (`Security.framework`): `SecKeyCreateEncryptedData` с алгоритмо�
   `ExpDateYear="25"`, `ExpDateMonth="12"`, `Value` — непустой base64.
 - Расшифровка `Value` приватным ключом → строго `{"PAN":"4652035440667037","cvv":"123"}`.
 
-> ⚠️ **Отличие от CloudPayments** (не копировать их формат): у CP `RSA/ECB/PKCS1Padding`,
-> payload = строка `PAN@exp@cvv@publicId`, `Type="CloudCard"`, есть поле `Format`. Наш формат —
-> OAEP + JSON `{PAN,cvv}` + `Type="Card"`. Используйте **наш**.
-
 ---
 
 ## 18. BrowserInfo
 
 Файл: `internal/crypto/BrowserInfo.kt`.
 
-> ⚠️ **Отличие от DESIGN.md.** Дизайн предполагал `BrowserInfoBase64 = ""` (как CloudPayments).
+> ⚠️ **Отличие от DESIGN.md.** Дизайн предполагал `BrowserInfoBase64 = ""`.
 > Фактический код (коммит `0aa043e`, «backend rejects empty BrowserInfoBase64») **заполняет**
 > структуру — пустое значение бэкенд отвергает: `"BrowserInfoBase64 contains invalid browser info
 > structure"`. **Порт обязан заполнять BrowserInfo**, а не слать пустую строку.
@@ -968,7 +964,7 @@ internal object ApiClient {
 ```kotlin
 internal object Headers { const val INTENT_SECRET = "X-Intent-Secret" }
 ```
-> ⚠️ **Открытый вопрос** (в коде помечен): web-sdk шлёт `X-Intent-Secret`, CloudPayments — `secret`.
+> ⚠️ **Открытый вопрос** (в коде помечен): web-sdk шлёт `X-Intent-Secret`.
 > Текущий выбор — `X-Intent-Secret`. Подтвердите с бэкендом перед релизом iOS.
 
 ---

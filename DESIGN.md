@@ -37,15 +37,15 @@ NX-монорепо). Причины: публичный артефакт для
 - Drop-in UI-модуль (`:sdk-ui`, Compose) — аналог `widget-sdk`. Заложен на будущее.
 - iOS / Kotlin Multiplatform — делается отдельно, не здесь.
 - Google Pay / MirPay / TPay / Dolyame — добавим после паритета с web-sdk.
-- Сканер карт, BIN-info, валидаторы карт (есть у CloudPayments) — опционально позже.
+- Сканер карт, BIN-info, валидаторы карт — опционально позже.
 
 ## 3. Репозиторий и тулчейн
 
 - Gradle (Kotlin DSL), version catalog `gradle/libs.versions.toml`.
-- Kotlin, `minSdk 24`, `compileSdk` актуальный, Java 17 (как у CloudPayments).
+- Kotlin, `minSdk 24`, `compileSdk` актуальный, Java 17.
 - Coroutines-first. Сеть: Retrofit + OkHttp + kotlinx.serialization.
 - **DI:** ручная внутренняя сборка (фабрики), без Dagger — держим зависимости
-  публикуемого артефакта минимальными (CloudPayments тянет Dagger2 — нам не нужно).
+  публикуемого артефакта минимальными.
 - Модули:
   - `:sdk` — headless-ядро, публичный API (публикуется). = `libs/web-sdk`.
   - `:sample` — демо-приложение (НЕ публикуется). = `public/sdk-demo.html`.
@@ -56,7 +56,7 @@ NX-монорепо). Причины: публичный артефакт для
 - **Координаты (JitPack):** `com.github.yourpayments.android-sdk:sdk:<tag>` — на JitPack
   groupId выводится из хоста+владельца репо (GitHub `origin`), artifactId = имя модуля.
   Чистый `ru.ypmn:sdk` на JitPack недостижим (для него нужен Maven Central или
-  self-hosted Git на ypmn-домене — как `gitpub.cloudpayments.ru` у CP).
+  self-hosted Git на ypmn-домене).
 - **Namespace/пакет кода независимы от координат** — оставляем `ru.ypmn.sdk`: брендинг
   сохраняется в коде, github-привкус только в строке зависимости.
 - Точка входа: **`object YP`** — дословно как глобал `YP` в web-sdk:
@@ -68,8 +68,8 @@ NX-монорепо). Причины: публичный артефакт для
   - `ru.ypmn.sdk.internal.crypto` — криптограмма.
   - `ru.ypmn.sdk.java` — Java-фасад (callback/`Future`-обёртки, listener-API). Публичный.
 - Публикация: **JitPack** (сборка из git-тега) — `jitpack.yml` (JDK 17) + плагин
-  `maven-publish` с `release`-компонентом. Без Sonatype/GPG/vanniktech — проще; так же
-  публикуется CloudPayments. Dokka-доки, SemVer-теги независимо от web-sdk.
+  `maven-publish` с `release`-компонентом. Без Sonatype/GPG/vanniktech — проще.
+  Dokka-доки, SemVer-теги независимо от web-sdk.
 
 ## 5. Объектная модель
 
@@ -241,8 +241,7 @@ data class ThreeDsResult(val status: Status, val code: String? = null, val inten
 }
 ```
 
-Референс — `IntentApiThreeDsDialogFragment` / `ThreeDsDialogFragment` CloudPayments
-(парсинг ACS-формы через jsoup, перехват редиректа в `WebViewClient`). Предоставим
+ACS-форма грузится в WebView, завершение перехватывается в `WebViewClient`. Предоставим
 и view-обёртку, и опциональный `DialogFragment`-хелпер.
 
 ## 9. Альт-методы (СБП / SberPay)
@@ -253,7 +252,6 @@ data class ThreeDsResult(val status: Status, val code: String? = null, val inten
 - `link` / deeplink — мерчант открывает `Intent(ACTION_VIEW, Uri.parse(link))`.
 - `getLink(opts)` → **как в web-sdk** (`payWithFasterPayments`, `client.ts:158-169`):
   `GET /alt/{id}/{view}/{method}/` c `view="link"`, query `webview`/`puid`/`schema`.
-  (У CP путь иной — `api/intent/alt/{id}/link/{method}` — берём НАШ.)
 - `SberPayFlow.sendSms(phone)` → Push/СМС в приложение SberPay.
 - `FasterPaymentsFlow.banks` — список банков СБП из встроенного метода (schema → getLink).
 - `waitForResult` — поллинг `getStatus` до терминального статуса (`pollUntil`).
@@ -263,38 +261,30 @@ data class ThreeDsResult(val status: Status, val code: String? = null, val inten
 Мерчант собирает данные карты в своём UI → шифруем на устройстве перед отправкой;
 PAN/CVV уходят только в криптограмме.
 
-**Реализуем формат `web-sdk` (`api-client/src/lib/crypto.ts`), НЕ CloudPayments:**
+**Реализуем формат `web-sdk` (`api-client/src/lib/crypto.ts`):**
 
 ```
 Cipher: "RSA/ECB/OAEPWithSHA-256AndMGF1Padding"   // == crypto.subtle RSA-OAEP, SHA-256
 Шифруемый payload: JSON {"PAN": "<digits>", "cvv": "<digits>"}   // только PAN+CVV
-Конверт: { uuid:"<intent_id>", Type:"Card", BrowserInfoBase64:"" (как CP), CardInfo{FirstSixDigits,LastFourDigits,ExpDateYear,ExpDateMonth}, KeyVersion, Value }
+Конверт: { uuid:"<intent_id>", Type:"Card", BrowserInfoBase64:"", CardInfo{FirstSixDigits,LastFourDigits,ExpDateYear,ExpDateMonth}, KeyVersion, Value }
 Внешняя обёртка: base64(JSON(конверт))            // == strToBase64(JSON.stringify(...))
 ```
 
 - Нормализация PAN/CVV/exp: только цифры (`replace(/\D/g,'')`) — как в `crypto.ts`,
   иначе `FirstSixDigits` ломается.
-- `KeyVersion` — по умолчанию 1 (как web-sdk; не CP-шный "04").
+- `KeyVersion` — по умолчанию 1 (как web-sdk).
 - Публичный ключ берём из `getPublicKey` (API), кэшируем в сессии.
 - **Cross-language test-vector** (обязательно): фикс `(publicKey, uuid, card)` → проверяем,
   что структура конверта Kotlin совпадает с TS (Type, набор полей CardInfo, что
   Value — валидный OAEP-base64, что внешняя обёртка декодится в тот же JSON).
 
-> ⚠️ **Отличия от CloudPayments — не копировать `Card.kt`:** у CP `RSA/ECB/PKCS1Padding`,
-> payload — строка `PAN@exp@cvv@publicId`, `Type="CloudCard"`, есть поле `Format`.
-> Это другой бэкенд-формат; наш — OAEP + JSON + `Type="Card"`.
-
-**BrowserInfo — как в CloudPayments (решено):** CP в нативном flow browser-info НЕ
-собирает — `CardCryptogramPacket.browserInfoBase64` остаётся `""` (см.
-`CardCryptogramPacket.kt:10`; `Card.createHexPacketFromData` его не задаёт), а в теле
-`pay` поля нет вовсе (`CPPostIntentPayRequestBody` = `{id, paymentMethod, cryptogram,
-saveCard?}`). Делаем так же: **`BrowserInfoBase64 = ""`**, без сбора
-`DisplayMetrics`/`Locale`. Это единственное отклонение от `crypto.ts` (там поле несёт
+**BrowserInfo (решено):** в нативном flow browser-info не собираем — **`BrowserInfoBase64 = ""`**,
+без сбора `DisplayMetrics`/`Locale`. Это единственное отклонение от `crypto.ts` (там поле несёт
 браузерные данные) — в app оно пустое.
 
 ## 11. Сеть и контракт
 
-- Endpoints (= `operations.ts` / `CloudPaymentsIntentApiService`):
+- Endpoints (= `operations.ts`):
   `POST api/intent`, `PATCH api/intent/{id}` (+secret header, JSON Patch),
   `POST api/intent/pay`, `GET api/intent/{id}/status`,
   `GET /alt/{id}/{view}/{method}/` (web-sdk-форма, `view="link"`, query webview/puid/schema),
@@ -305,7 +295,7 @@ saveCard?}`). Делаем так же: **`BrowserInfoBase64 = ""`**, без с�
   Альтернатива/фолбэк: ручные DTO, зеркалящие `api-client/src/lib/types.ts`, если
   кодген даёт неудобный вывод. Публичные типы (§5) в любом случае ручные.
 - Retrofit + OkHttp; `suspend`-методы (не RxJava). Логирующий интерсептор только в debug.
-- **Заголовок секрета:** web-sdk шлёт `X-Intent-Secret`, CloudPayments — `secret`.
+- **Заголовок секрета:** web-sdk шлёт `X-Intent-Secret`.
   Источник правды — наш бэкенд; берём имя из `operations.ts`/openapi, помечаем как
   вопрос к бэкенду (§16).
 
@@ -371,22 +361,13 @@ android-sdk/
 
 ## 16. Открытые вопросы (уточнить с бэкендом)
 
-1. **Имя заголовка секрета** (⚠️ ОСТАЁТСЯ ОТКРЫТЫМ): `X-Intent-Secret` (web-sdk) vs
-   `secret` (CloudPayments) — что ждёт наш бэкенд на `PATCH api/intent/{id}` и нужен ли
+1. **Имя заголовка секрета** (⚠️ ОСТАЁТСЯ ОТКРЫТЫМ): `X-Intent-Secret` (web-sdk) или
+   другое имя — что ждёт наш бэкенд на `PATCH api/intent/{id}` и нужен ли
    secret на `getIntent`. До уточнения берём `X-Intent-Secret` из `operations.ts`.
 
 Решено (зафиксировано в дизайне, не открыто):
-- **BrowserInfo** → как CloudPayments: `BrowserInfoBase64 = ""` (§10).
+- **BrowserInfo** → `BrowserInfoBase64 = ""` (§10).
 - **Путь альт-линка** → форма web-sdk `payWithFasterPayments` (§9, §11).
 - **`getPublicKey`** → как web-sdk (PEM + keyVersion) — ок.
 - **`userInfo.billing`** → вне зоны внимания на данном этапе.
 
-## 17. Что берём из CloudPayments, а что — нет
-
-| Берём как референс | НЕ копируем |
-|---|---|
-| Структуру intent-API (`CloudPaymentsIntentApiService`) — почти наш контракт | Криптограмму `Card.kt` (PKCS1 + строка + `CloudCard`) |
-| 3DS через WebView (`IntentApiThreeDsDialogFragment`, jsoup-парсинг ACS) | RxJava2 (берём coroutines+Flow, Java через фасад) |
-| Раскладку модулей (`:sdk` + `:app`), minSdk 24, Java 17, публикацию через **JitPack** | Dagger2 (делаем ручную сборку) |
-| Поллинг статуса (worker) как идею для `waitForResult` | Gson (берём kotlinx.serialization) |
-| Пустой `BrowserInfoBase64` в app-flow (§10) | Путь альт-линка CP (берём web-sdk-форму, §9); drop-in UI-слой (v1 вне объёма) |
