@@ -25,7 +25,7 @@ QAldMLj0PA36kINEbuDKq8qRh25v+k4qyjb7Xp4W2DywmNtG3Q20MQIDAQAB
         val env = Json.parseToJsonElement(envJson).jsonObject
         assertEquals("intent-1", env["uuid"]!!.jsonPrimitive.content)
         assertEquals("Card", env["Type"]!!.jsonPrimitive.content)
-        assertEquals("", env["BrowserInfoBase64"]!!.jsonPrimitive.content)     // как CloudPayments
+        assertEquals("", env["BrowserInfoBase64"]!!.jsonPrimitive.content)
         assertEquals(1, env["KeyVersion"]!!.jsonPrimitive.int)
         val ci = env["CardInfo"]!!.jsonObject
         assertEquals("465203", ci["FirstSixDigits"]!!.jsonPrimitive.content)   // пробелы вычищены
