@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://gap.ru.payu.local/",
+      "url": "https://sandbox.ypmn.ru/",
       "description": "Local"
     }
   ],
