@@ -39,7 +39,6 @@ class HttpLogTest {
         assertEquals(2, lines.size)
         assertTrue(lines[0], lines[0].startsWith("→ POST /api/intent/?x=1"))
         assertTrue(lines[0], lines[0].contains("""{"amount":100000}"""))
-        // Заголовки пишутся как есть — по решению об отладочном логе без маскирования.
         assertTrue(lines[0], lines[0].contains("X-Api-Key: secret-value"))
         assertTrue(lines[1], lines[1].startsWith("← 200 POST /api/intent/?x=1 ("))
         assertTrue(lines[1], lines[1].contains("""{"id":"i1"}"""))

@@ -168,8 +168,6 @@ data class IntentResponse(
     val transactions: List<Transaction>? = null,
 )
 
-// Спека v1.0.0: CardPaymentMethod | QrPaymentMethod | SberPayMethod; MirPay отдаёт link
-// (deeplink убран), SberPay — обязательные deepLinks (схемы нативных приложений).
 @Serializable
 data class PaymentMethodDto(
     val type: String,
@@ -198,17 +196,10 @@ data class PaymentMethodDataDto(
 @Serializable
 data class Transaction(
     val id: Long,
-    // "PENDING" | "AUTHORIZED" | "DECLINED". DECLINED отсутствует в openapi v1.0.0
-    // (спека отстаёт), но подтверждён бэкендом — по нему waitForResult(puid) детектит
-    // неуспех попытки.
     val status: String,
     val puid: String? = null,
 )
 
-// Ключи банка расходятся между openapi и боевым ответом, поэтому принимаем оба
-// написания: спека обещает logoUrl/package_name и строковый isWebClientActive,
-// а sandbox отдаёт logoURL/packageName и JSON-булево. Строгий разбор ронял весь
-// createIntent («invalid response») на любом интенте с СБП.
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SbpBank(

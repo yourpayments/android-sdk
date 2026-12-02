@@ -49,8 +49,6 @@ internal fun parseThreeDsMessage(raw: String?): ThreeDsResult? {
     return if (code == "0") {
         ThreeDsResult(ThreeDsResult.Status.SUCCESS, code, IntentStatus.Success)
     } else {
-        // Спека v1.0.0: статуса Failed нет — после неуспешного 3DS интент возвращается
-        // в RequiresPayment*, терминального intentStatus у неуспеха не бывает.
         ThreeDsResult(ThreeDsResult.Status.FAILURE, code, intentStatus = null)
     }
 }

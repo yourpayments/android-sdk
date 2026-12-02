@@ -14,7 +14,6 @@ class ThreeDsMessageTest {
     @Test fun nonzero_code_is_failure() {
         val r = parseThreeDsMessage("""{"code":"5"}""")
         assertEquals(ThreeDsResult.Status.FAILURE, r?.status)
-        // Спека v1.0.0: терминального Failed нет — неуспех 3DS не несёт intentStatus.
         assertNull(r?.intentStatus)
     }
     @Test fun missing_or_garbage_is_ignored() {

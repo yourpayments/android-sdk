@@ -33,8 +33,6 @@ class CreateAndUpdateTest {
         val patch = server.takeRequest()
         assertEquals("PATCH", patch.method)
         assertEquals("/api/intent/i1/", patch.path)
-        // Контракт секрета с бэкендом не зафиксирован (X-Intent-Secret vs secret) —
-        // заголовок убран целиком, пока бэкенд его не начнёт требовать.
         assertNull(patch.getHeader("X-Intent-Secret"))
         assertNull(patch.getHeader("secret"))
         assertTrue(patch.body.readUtf8().contains("\"/receiptEmail\""))

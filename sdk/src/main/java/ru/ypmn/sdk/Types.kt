@@ -1,9 +1,6 @@
 package ru.ypmn.sdk
 
-// Спека v1.0.0: Pending/Failed больше нет — неуспешная попытка возвращает интент в
-// RequiresPaymentData/RequiresPaymentMethod; терминальны только Success и Expired.
 enum class IntentStatus { RequiresPaymentData, RequiresPaymentMethod, Expired, Success;
-    /** Терминальный статус: легальных переходов из него нет (спека v1.0.0). */
     val isTerminal: Boolean get() = this == Success || this == Expired
     companion object { fun from(raw: String): IntentStatus = entries.firstOrNull { it.name == raw } ?: RequiresPaymentData }
 }
@@ -78,12 +75,6 @@ sealed interface PayResult {
 data class AltRequestOpts(val webview: Boolean = false, val puid: String? = null)
 data class AltLinkOpts(val webview: Boolean = false, val puid: String? = null, val schema: String? = null)
 
-/**
- * [puid] — client-generated UUID текущей попытки оплаты. Неуспех попытки не терминален
- * для интента (спека v1.0.0): он виден только по транзакции DECLINED с этим puid.
- * Тот же puid обязан уходить в getPaymentMethod/getLink/getImage — иначе транзакция
- * попытки придёт с puid=null и не сматчится. Без puid детект отказа выключен.
- */
 data class WaitForResultOpts(val intervalMs: Long? = null, val timeoutMs: Long? = null, val puid: String? = null)
 
 /**
