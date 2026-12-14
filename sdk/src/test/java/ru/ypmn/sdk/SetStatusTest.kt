@@ -29,7 +29,7 @@ class SetStatusTest {
         assertEquals("RequiresPaymentMethod", s.data.status)
         s.setStatus("Expired")
         assertEquals("Expired", s.data.status)
-        s.setStatus("RequiresPaymentData")   // из Expired тоже не откатываемся
+        s.setStatus("RequiresPaymentData")
         assertEquals("Expired", s.data.status)
     }
 }

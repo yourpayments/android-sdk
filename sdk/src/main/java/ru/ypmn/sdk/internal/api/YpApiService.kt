@@ -11,8 +11,6 @@ internal interface YpApiService {
     @GET("api/intent/{id}/")
     suspend fun getIntent(@Path("id") id: String): IntentResponse
 
-    // Секрет-заголовок НЕ отправляется: контракт с бэкендом не зафиксирован
-    // (X-Intent-Secret vs secret), убран целиком, пока бэкенд не начнёт требовать.
     @PATCH("api/intent/{id}/")
     suspend fun patchIntent(
         @Path("id") id: String,
@@ -26,7 +24,6 @@ internal interface YpApiService {
     suspend fun getPublicKey(): PublicKeyResponse
 
     // Оплата картой: 200 → IntentStatusResponse | ответ с threeDsUrl. Разбираем как JsonObject.
-    // Спека v1.0.0: uuid интента в path, в теле только paymentMethod+cryptogram.
     @POST("api/intent/{id}/pay/")
     suspend fun pay(@Path("id") id: String, @Body body: CardPaymentRequest): kotlinx.serialization.json.JsonObject
 

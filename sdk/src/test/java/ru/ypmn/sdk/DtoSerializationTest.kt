@@ -60,9 +60,6 @@ class DtoSerializationTest {
         assertEquals("sc-1", methods[2].data!!.showCaseId)
     }
 
-    // Фикстура снята с боевого sandbox.ypmn.ru: isWebClientActive приходит JSON-булевым
-    // (не строкой), имя пакета — camelCase "packageName". Расхождение с DTO валит разбор
-    // всего интента ещё в createIntent.
     @Test fun sbpBank_parses_real_backend_shape() {
         val raw = """{"bankName":"Сбербанк","isWebClientActive":false,""" +
             """"logoURL":"https://qr.nspk.ru/proxyapp/logo/bank100000000111.png",""" +
